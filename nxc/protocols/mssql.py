@@ -9,6 +9,7 @@ from nxc.connection import connection
 from nxc.connection import requires_admin
 from nxc.helpers.misc import gen_random_string, sanitize_dns
 from nxc.logger import NXCAdapter
+from nxc.parsers.ip import split_target_port
 from nxc.helpers.bloodhound import add_user_bh
 from nxc.helpers.negotiate_parser import parse_challenge, login7_integrated_auth_error_message
 from nxc.helpers.powershell import create_ps_command
@@ -57,13 +58,8 @@ class mssql(connection):
         self._dpapi_triage = None
 
         # A target may carry its own port as host:port or [ipv6]:port, overriding --port
-        self.target_port = None
-        if host.startswith("[") and "]:" in host:
-            host, port = host[1:].split("]:")
-            self.target_port = int(port)
-        elif host.count(":") == 1:
-            host, port = host.split(":")
-            self.target_port = int(port)
+        host, port = split_target_port(host)
+        self.target_port = int(port) if port else None
 
         connection.__init__(self, args, db, host)
 
