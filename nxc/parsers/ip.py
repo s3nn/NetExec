@@ -65,12 +65,12 @@ def process_targets(args):
         nxc_logger.error(f"Invalid IP address in excluded hosts: {e}")
         exit(1)
 
-    # Filter out excluded targets
+    # Filter out excluded targets, host:port targets are matched on their host
     if excluded_ips:
         ignore_target_warning = False
         for target in targets:
             try:
-                ip_address(target)
+                ip_address(split_target_port(target)[0])
             except ValueError:
                 if not ignore_target_warning:
                     ans = input(highlight("[!] Target is not an IP address, but exclusion list detected. Hostnames will not be filtered. Do you want to continue? [Y/n] ", "red"))
@@ -79,10 +79,19 @@ def process_targets(args):
                     ignore_target_warning = True
 
         original_count = len(targets)
-        excluded_targets = [target for target in targets if target in excluded_ips]
-        targets = [target for target in targets if target not in excluded_ips]
+        excluded_targets = [target for target in targets if split_target_port(target)[0] in excluded_ips]
+        targets = [target for target in targets if target not in excluded_targets]
         nxc_logger.info(f"Excluding {original_count - len(targets)} hosts from scan: {excluded_targets}")
     return targets
+
+
+def split_target_port(target):
+    """Split a host:port or [ipv6]:port target into (host, port), port is None for a bare host or IPv6 address"""
+    if target.startswith("[") and "]:" in target:
+        return tuple(target[1:].split("]:"))
+    if target.count(":") == 1:
+        return tuple(target.split(":"))
+    return target, None
 
 
 def get_local_ips():
