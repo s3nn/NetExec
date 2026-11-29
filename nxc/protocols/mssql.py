@@ -56,9 +56,19 @@ class mssql(connection):
 
         self._dpapi_triage = None
 
+        # A target may carry its own port as host:port or [ipv6]:port, overriding --port
+        self.target_port = None
+        if host.startswith("[") and "]:" in host:
+            host, port = host[1:].split("]:")
+            self.target_port = int(port)
+        elif host.count(":") == 1:
+            host, port = host.split(":")
+            self.target_port = int(port)
+
         connection.__init__(self, args, db, host)
 
     def proto_logger(self):
+        self.port = self.target_port or self.args.port
         self.logger = NXCAdapter(
             extra={
                 "protocol": "MSSQL",
